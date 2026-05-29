@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ESDM互动课件：小手听指挥 - 空间指令大冒险</title>
+    <!-- canvas-confetti 礼花库 -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #EFF3F0;  /* 低饱和度柔和底色 */
+            font-family: 'Segoe UI', 'Comic Neue', 'PingFang SC', Roboto, system-ui, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 主容器 */
+        .esdm-container {
+            max-width: 1250px;
+            width: 100%;
+            background: #FEFCF5;
+            border-radius: 56px;
+            box-shadow: 0 20px 35px rgba(0, 0, 0, 0.05), 0 5px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 20px 24px 32px;
+            transition: all 0.2s ease;
+        }
+
+        /* 指令区 */
+        .instruction-area {
+            background: #E9F0E8;
+            border-radius: 48px;
+            padding: 16px 24px;
+            margin-bottom: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.8), 0 6px 12px rgba(0,0,0,0.03);
+        }
+        .instruction-box {
+            flex: 2;
+            min-width: 200px;
+        }
+        .current-instr {
+            font-size: 1.8rem;
+            font-weight: 600;
+            color: #2F5D3A;
+            background: #FFFEF7;
+            padding: 12px 20px;
+            border-radius: 60px;
+            display: inline-block;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+            word-break: break-word;
+        }
+        .speaker-btn {
+            background: #D9E5D4;
+            border: none;
+            font-size: 2rem;
+            padding: 12px 18px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .speaker-btn:active { transform: scale(0.96); background: #c0d2b9; }
+
+        /* 控制栏 */
+        .control-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            background: #F2F4EE;
+            border-radius: 60px;
+            padding: 10px 16px;
+            margin-bottom: 28px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .mode-group {
+            display: flex;
+            gap: 12px;
+            background: #FFFFFFC9;
+            border-radius: 40px;
+            padding: 4px 8px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 8px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #4a5b42;
+        }
+        .mode-btn.active {
+            background: #6A9C78;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .single-commands {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .cmd-chip {
+            background: #F7F7EF;
+            border: 1px solid #C7D9BF;
+            border-radius: 40px;
+            padding: 8px 18px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .cmd-chip:active { background: #DAE6D4; }
+        .reset-btn {
+            background: #EBDDCC;
+            border: none;
+            border-radius: 40px;
+            padding: 8px 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* 游戏区域 */
+        .gameplay {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 20px 0 24px;
+        }
+        .items-area {
+            flex: 1.2;
+            background: #FAF9F2;
+            border-radius: 48px;
+            padding: 20px 16px;
+            box-shadow: 0 8px 14px rgba(0,0,0,0.02), inset 0 0 0 1px #FFFDF5;
+        }
+        .scene-area {
+            flex: 2;
+            background: #F2EFE3;
+            border-radius: 48px;
+            padding: 20px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 32px;
+            align-items: center;
+            min-height: 320px;
+        }
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #5F7C5A;
+            margin-bottom: 20px;
+            padding-left: 8px;
+        }
+        .items-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            justify-content: center;
+            align-items: center;
+        }
+        .item {
+            background: #FFF8E7;
+            border-radius: 48px;
+            padding: 16px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 0 #C9D6C1;
+            width: 110px;
+            border: 2px solid #E3ECD9;
+        }
+        .item.selected {
+            background: #FFFBDF;
+            box-shadow: 0 0 0 3px #8FBC8F, 0 4px 12px rgba(0,0,0,0.1);
+            transform: scale(1.02);
+            border-color: #AAC7A1;
+        }
+        .item.disabled-item, .item.hidden-item {
+            opacity: 0.3;
+            filter: grayscale(0.2);
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+        .item-emoji {
+            font-size: 3.5rem;
+        }
+        .item-name {
+            font-weight: 600;
+            color: #48633E;
+            margin-top: 8px;
+        }
+        .target {
+            background: #F8F5E9;
+            border-radius: 40px;
+            padding: 16px 18px;
+            width: 140px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 2px dashed #C2D2B6;
+            box-shadow: 0 6px 0 #E0E5D6;
+        }
+        .target:active { transform: translateY(2px); box-shadow: 0 2px 0 #D0DAC4;}
+        .target-emoji {
+            font-size: 3rem;
+        }
+        .target-title {
+            font-weight: 600;
+            color: #5E7352;
+            margin-top: 6px;
+            font-size: 0.9rem;
+        }
+        .target-detail {
+            font-size: 0.75rem;
+            color: #9AB08B;
+        }
+        .feedback-area {
+            margin: 20px 0 12px;
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 500;
+            color: #5C7C51;
+            background: #ECF3E6;
+            border-radius: 80px;
+            padding: 12px;
+            transition: 0.1s;
+        }
+        .step-status {
+            font-size: 0.9rem;
+            background: #F4F1E2;
+            padding: 8px 12px;
+            border-radius: 32px;
+            text-align: center;
+            color: #5F7356;
+        }
+        .hint-text {
+            font-size: 0.8rem;
+            color: #A0B892;
+            margin-top: 12px;
+            text-align: center;
+        }
+        @media (max-width: 700px) {
+            .esdm-container { padding: 16px; }
+            .current-instr { font-size: 1.3rem; }
+            .item { width: 80px; padding: 12px; }
+            .item-emoji { font-size: 2.5rem; }
+            .target { width: 110px; }
+        }
+        button {
+            cursor: pointer;
+            font-family: inherit;
+        }
+        /* 礼花层 无额外样式，canvas全屏覆盖自动呈现 */
+    </style>
+</head>
+<body>
+
+<div class="esdm-container" id="app">
+    <!-- 指令区 -->
+    <div class="instruction-area">
+        <div class="instruction-box">
+            <div class="current-instr" id="currentInstructionText">🍎 把苹果放到椅子上</div>
+        </div>
+        <button class="speaker-btn" id="speakBtn">🔊 读指令</button>
+    </div>
+
+    <!-- 模式栏 -->
+    <div class="control-bar">
+        <div class="mode-group">
+            <button class="mode-btn" data-mode="single">🎯 单步指令</button>
+            <button class="mode-btn" data-mode="two">✨ 两步指令</button>
+        </div>
+        <div class="single-commands" id="singleCmdPanel">
+            <div class="cmd-chip" data-cmd="apple-chair">🍎 苹果→椅子上面</div>
+            <div class="cmd-chip" data-cmd="block-box">🧩 积木→盒子里面</div>
+            <div class="cmd-chip" data-cmd="duck-cup">🐥 小鸭→杯子里面</div>
+        </div>
+        <button class="reset-btn" id="resetGameBtn">🔄 重置任务</button>
+    </div>
+
+    <!-- 核心交互区 -->
+    <div class="gameplay">
+        <div class="items-area">
+            <div class="section-title">📦 我的小物品</div>
+            <div class="items-container" id="itemsContainer"></div>
+            <div class="hint-text">✨ 先点物品，再点位置</div>
+        </div>
+        <div class="scene-area">
+            <div class="target" data-target="chair" data-space="above" data-name="椅子上面">
+                <div class="target-emoji">🪑</div>
+                <div class="target-title">椅子上面</div>
+                <div class="target-detail">(放上面)</div>
+            </div>
+            <div class="target" data-target="box" data-space="inside" data-name="盒子里面">
+                <div class="target-emoji">📦</div>
+                <div class="target-title">盒子里面</div>
+                <div class="target-detail">(放进去)</div>
+            </div>
+            <div class="target" data-target="cup" data-space="inside" data-name="杯子里面">
+                <div class="target-emoji">🥤</div>
+                <div class="target-title">杯子里面</div>
+                <div class="target-detail">(放里面)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 反馈栏 -->
+    <div class="feedback-area" id="feedbackMsg">👂 听指令，点一点物品再放到正确位置</div>
+    <div class="step-status" id="stepStatus" style="display: none;">🌱 第一步：苹果 → 椅子上面</div>
+    
+    <div style="font-size: 12px; text-align: center; margin-top: 16px; color: #A8BA9A;">
+        🌟 完成指令会绽放绚丽礼花！ 循序渐进，小手听指挥 ✨
+    </div>
+</div>
+
+<script>
+    // ---------- 数据结构 ----------
+    const itemsList = [
+        { id: 'apple', name: '苹果', emoji: '🍎', code: 'apple', label: '苹果' },
+        { id: 'block', name: '积木', emoji: '🧩', code: 'block', label: '积木' },
+        { id: 'duck', name: '小鸭', emoji: '🐥', code: 'duck', label: '小鸭' }
+    ];
+    
+    const targetsMap = {
+        chair: { name: '椅子上面', space: 'above', display: '🪑' },
+        box: { name: '盒子里面', space: 'inside', display: '📦' },
+        cup: { name: '杯子里面', space: 'inside', display: '🥤' }
+    };
+    
+    // 单步指令预设
+    const singleCommands = {
+        'apple-chair': { itemId: 'apple', targetKey: 'chair', instructionText: '🍎 把苹果放到椅子上面', checkMsg: '苹果放到椅子上面' },
+        'block-box': { itemId: 'block', targetKey: 'box', instructionText: '🧩 把积木放进盒子里面', checkMsg: '积木放进盒子里面' },
+        'duck-cup': { itemId: 'duck', targetKey: 'cup', instructionText: '🐥 把小鸭放到杯子里面', checkMsg: '小鸭放进杯子里面' }
+    };
+    
+    // 两步指令任务：先苹果→椅子，后积木→盒子
+    const twoStepMission = {
+        step1: { itemId: 'apple', targetKey: 'chair', instructionPart: '第一步：苹果 → 椅子上面' },
+        step2: { itemId: 'block', targetKey: 'box', instructionPart: '第二步：积木 → 盒子里面' },
+        fullText: '🌟 先放苹果到椅子上面，再把积木放进盒子里 🌟'
+    };
+    
+    // ---------- 全局状态 ----------
+    let currentMode = 'single';            // 'single' or 'two'
+    let currentSingleCmd = 'apple-chair';  // 当前单步指令key
+    
+    let selectedItemId = null;              // 当前选中的物品id
+    
+    // 两步专用
+    let twoStepCompleted1 = false;           // 第一步是否完成
+    let twoStepCompleted2 = false;           // 第二步是否完成
+    
+    // 物品可见性（用于已放置的物品隐藏）
+    let itemVisibility = {
+        apple: true,
+        block: true,
+        duck: true
+    };
+    
+    // DOM 元素
+    const itemsContainer = document.getElementById('itemsContainer');
+    const feedbackDiv = document.getElementById('feedbackMsg');
+    const stepStatusDiv = document.getElementById('stepStatus');
+    const currentInstructionSpan = document.getElementById('currentInstructionText');
+    const speakBtn = document.getElementById('speakBtn');
+    const resetBtn = document.getElementById('resetGameBtn');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+    const singleCmdPanel = document.getElementById('singleCmdPanel');
+    
+    // ---------- 礼花函数（增强版，全屏绽放）----------
+    function fireCelebration() {
+        // 主礼花：多彩粒子从屏幕中央及两侧喷射
+        canvasConfetti({
+            particleCount: 180,
+            spread: 80,
+            origin: { y: 0.6 },
+            startVelocity: 20,
+            colors: ['#8FBC8F', '#FFD966', '#F4A261', '#E9C46A', '#A3C9A8', '#FFB7B2', '#82B74E'],
+            decay: 0.9,
+            ticks: 200
+        });
+        // 二次礼花从左右两侧
+        canvasConfetti({
+            particleCount: 80,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0, y: 0.7 },
+            colors: ['#FFB347', '#6A9C78', '#F4D03F']
+        });
+        canvasConfetti({
+            particleCount: 80,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1, y: 0.7 },
+            colors: ['#FFB347', '#6A9C78', '#F4D03F']
+        });
+        // 额外飘落小星星效果
+        canvasConfetti({
+            particleCount: 60,
+            spread: 100,
+            origin: { y: 0.5 },
+            startVelocity: 12,
+            colors: ['#FCE883', '#FFF0A8']
+        });
+    }
+    
+    // 语音朗读
+    function speakInstruction(text) {
+        if (!window.speechSynthesis) return;
+        let cleanText = text.replace(/[✨🌟🐣🧩🦆🍎🪑📦🥤🎯🌱🌿]/g, '');
+        window.speechSynthesis.cancel();
+        let utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'zh-CN';
+        utterance.rate = 0.9;
+        utterance.pitch = 1.05;
+        window.speechSynthesis.speak(utterance);
+    }
+    
+    // 更新界面指令文字及步骤栏
+    function updateInstructionUI() {
+        if (currentMode === 'single') {
+            const cmd = singleCommands[currentSingleCmd];
+            if (cmd) {
+                currentInstructionSpan.innerText = `🎯 ${cmd.instructionText}`;
+            } else {
+                currentInstructionSpan.innerText = `🎯 把苹果放到椅子上`;
+            }
+        } else {
+            // 两步模式动态展示步骤状态
+            let stepHint = '';
+            if (!twoStepCompleted1) stepHint = ' 🔸 先放苹果到椅子上面';
+            else if (twoStepCompleted1 && !twoStepCompleted2) stepHint = ' 🔹 再放积木到盒子里面';
+            else stepHint = ' ✅ 太棒啦！完成两项指令！';
+            currentInstructionSpan.innerText = `✨ 两步指令：${twoStepMission.fullText} ${stepHint}`;
+        }
+        
+        // 更新底部步骤栏（两步模式显示当前需要做的步骤）
+        if (currentMode === 'two') {
+            stepStatusDiv.style.display = 'block';
+            if (!twoStepCompleted1) {
+                stepStatusDiv.innerHTML = '🌱 第1步：把🍎放到椅子上面 ➡️ 等你来挑战';
+            } else if (twoStepCompleted1 && !twoStepCompleted2) {
+                stepStatusDiv.innerHTML = '🌿 第2步：把🧩放进盒子里面 ➡️ 加油！就差一步啦';
+            } else if (twoStepCompleted1 && twoStepCompleted2) {
+                stepStatusDiv.innerHTML = '🎉 完美完成两步指令！点击重置可继续练习 🎉';
+            } else {
+                stepStatusDiv.innerHTML = '🎯 请按顺序执行指令';
+            }
+        } else {
+            stepStatusDiv.style.display = 'none';
+        }
+    }
+    
+    // 重置全部状态（保留当前模式）
+    function fullReset() {
+        selectedItemId = null;
+        // 重置所有物品可见
+        itemVisibility = { apple: true, block: true, duck: true };
+        twoStepCompleted1 = false;
+        twoStepCompleted2 = false;
+        // 重新渲染物品区
+        renderItems();
+        clearSelectedHighlight();
+        updateInstructionUI();
+        // 给予清晰反馈
+        feedbackDiv.innerHTML = currentMode === 'single' ? '🔄 已重置，按照指令选择物品放到正确位置吧！' : '🔄 两步指令已重置，从第一步开始挑战！';
+        setTimeout(() => {
+            if (feedbackDiv.innerHTML.includes('重置')) {
+                feedbackDiv.innerHTML = '👂 点击物品，再点击位置~';
+            }
+        }, 2000);
+    }
+    
+    // 清除高亮
+    function clearSelectedHighlight() {
+        document.querySelectorAll('.item').forEach(el => {
+            el.classList.remove('selected');
+        });
+    }
+    
+    // 渲染物品(根据可见性)
+    function renderItems() {
+        itemsContainer.innerHTML = '';
+        itemsList.forEach(item => {
+            const isVisible = itemVisibility[item.id];
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'item';
+            if (!isVisible) itemDiv.classList.add('hidden-item');
+            if (selectedItemId === item.id && isVisible) itemDiv.classList.add('selected');
+            itemDiv.setAttribute('data-item-id', item.id);
+            itemDiv.innerHTML = `
+                <div class="item-emoji">${item.emoji}</div>
+                <div class="item-name">${item.name}</div>
+            `;
+            if (isVisible) {
+                itemDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    // 两步模式下，根据完成阶段限制可选物品
+                    if (currentMode === 'two') {
+                        if (twoStepCompleted1 && twoStepCompleted2) {
+                            feedbackDiv.innerHTML = '🎉 已完成全部两步指令！点击重置继续练习吧！';
+                            return;
+                        }
+                        if (!twoStepCompleted1 && item.id !== 'apple') {
+                            feedbackDiv.innerHTML = '⚠️ 第一步需要把苹果放到椅子上面，请先选苹果 🍎';
+                            return;
+                        }
+                        if (twoStepCompleted1 && !twoStepCompleted2 && item.id !== 'block') {
+                            feedbackDiv.innerHTML = '⚠️ 第二步需要把积木放进盒子里，请选择积木 🧩';
+                            return;
+                        }
+                    }
+                    // 更新选中
+                    clearSelectedHighlight();
+                    selectedItemId = item.id;
+                    renderItems(); // 重新渲染高亮
+                    const itemName = itemsList.find(i => i.id === item.id)?.name;
+                    feedbackDiv.innerHTML = `✅ 选中了 ${itemName}，现在点击正确的位置吧！`;
+                });
+            } else {
+                itemDiv.style.pointerEvents = 'none';
+                itemDiv.style.opacity = '0.4';
+            }
+            itemsContainer.appendChild(itemDiv);
+        });
+    }
+    
+    // ---------- 单步模式正确完成（带礼花+正确反馈）----------
+    function handleSingleSuccess() {
+        // 绽放礼花（全屏）
+        fireCelebration();
+        // 正确反馈信息 + 社会性强化
+        feedbackDiv.innerHTML = '🎉🎈 完全正确！礼花祝贺你！ 指令执行完美！ 🎈🎉';
+        speakInstruction('太棒了！你做对了！真聪明！');
+        // 重置物品可用性（保留物品回到可用状态）单步完成后物品恢复，方便继续练习同一指令
+        selectedItemId = null;
+        itemVisibility = { apple: true, block: true, duck: true };
+        renderItems();
+        clearSelectedHighlight();
+        // 2秒后恢复普通提示，但保留奖励氛围
+        setTimeout(() => {
+            if (feedbackDiv.innerHTML.includes('完全正确')) {
+                feedbackDiv.innerHTML = '👏 继续挑战！听指令再试试看~ 点击重置可换指令。';
+            }
+        }, 2500);
+        updateInstructionUI();
+    }
+    
+    // 两步模式：处理放置逻辑 带礼花仅在完全完成两步或者某一步正确时？
+    // 按照教案：最终两步全部正确礼花庆祝；每一步正确给出正面反馈但不放礼花（避免过频），最终完成绽放礼花
+    function handleTwoStepPlacement(itemId, targetKey) {
+        // 已完成全部步骤则禁止操作
+        if (twoStepCompleted1 && twoStepCompleted2) {
+            feedbackDiv.innerHTML = '🏆 已经完成全部两步挑战！重置后可继续练习。';
+            return false;
+        }
+        // 第一步未完成阶段
+        if (!twoStepCompleted1) {
+            if (itemId === 'apple' && targetKey === 'chair') {
+                // 第一步正确完成
+                twoStepCompleted1 = true;
+                itemVisibility.apple = false;  // 苹果隐藏
+                selectedItemId = null;
+                renderItems();
+                clearSelectedHighlight();
+                feedbackDiv.innerHTML = '🎈 第一步正确！苹果放到了椅子上！接下来请把积木放进盒子里～ 加油！';
+                speakInstruction('第一步正确，非常棒！现在请把积木放进盒子里面');
+                updateInstructionUI();
+                // 第一步完成不放礼花，但给予强烈正面反馈
+                return true;
+            } else {
+                const wrongItem = itemsList.find(i => i.id === itemId)?.name || '';
+                const wrongTarget = targetsMap[targetKey]?.name || '';
+                feedbackDiv.innerHTML = `❌ 第一步需要把苹果放到椅子上面，你却放了${wrongItem}到${wrongTarget}，再听一次指令吧！`;
+                speakInstruction('不对哦，再仔细听指令，第一步要把苹果放在椅子上');
+                selectedItemId = null;
+                clearSelectedHighlight();
+                renderItems();
+                return false;
+            }
+        }
+        // 第一步已完成，进行第二步
+        else if (twoStepCompleted1 && !twoStepCompleted2) {
+            if (itemId === 'block' && targetKey === 'box') {
+                twoStepCompleted2 = true;
+                itemVisibility.block = false;
+                selectedItemId = null;
+                renderItems();
+                clearSelectedHighlight();
+                // 第二步完成 → 全部完成！ 绽放最强礼花 + 丰富反馈
+                feedbackDiv.innerHTML = '🎉✨🎊 两步指令全部正确！你是指令小英雄！礼花庆祝 ✨🎉🎊';
+                speakInstruction('太厉害了！两步指令全部完成，你真棒！');
+                // 绽放礼花（全屏多种效果）
+                fireCelebration();
+                updateInstructionUI();
+                return true;
+            } else {
+                const wrongItem = itemsList.find(i => i.id === itemId)?.name || '';
+                const wrongTarget = targetsMap[targetKey]?.name || '';
+                feedbackDiv.innerHTML = `❌ 第二步需要把积木放进盒子里面，你却用了${wrongItem}放到${wrongTarget}，再试一试！`;
+                speakInstruction('再试试看，第二步把积木放进盒子里');
+                selectedItemId = null;
+                clearSelectedHighlight();
+                renderItems();
+                return false;
+            }
+        }
+        return false;
+    }
+    
+    // 核心：点击目标位置处理
+    function onTargetClick(targetKey) {
+        if (!selectedItemId) {
+            feedbackDiv.innerHTML = '👆 请先点击左边的小物品，再放到位置上哟～';
+            return;
+        }
+        const itemId = selectedItemId;
+        // 检查物品是否可见（未被隐藏）
+        if (!itemVisibility[itemId]) {
+            feedbackDiv.innerHTML = '⏳ 这个物品已经使用过了！重置后可重新挑战。';
+            selectedItemId = null;
+            clearSelectedHighlight();
+            return;
+        }
+        
+        if (currentMode === 'single') {
+            const cmd = singleCommands[currentSingleCmd];
+            if (!cmd) return;
+            const expectedItem = cmd.itemId;
+            const expectedTarget = cmd.targetKey;
+            if (itemId === expectedItem && targetKey === expectedTarget) {
+                handleSingleSuccess();
+            } else {
+                const itemName = itemsList.find(i => i.id === itemId)?.name || '';
+                const targetName = targetsMap[targetKey]?.name || '';
+                feedbackDiv.innerHTML = `❌ 不对哦，指令是 “${cmd.instructionText}”，你放了${itemName}到${targetName}，再试试看！`;
+                speakInstruction('再听一遍指令，再试一次');
+                selectedItemId = null;
+                clearSelectedHighlight();
+                renderItems();
+            }
+        } 
+        else if (currentMode === 'two') {
+            handleTwoStepPlacement(itemId, targetKey);
+            selectedItemId = null;
+            clearSelectedHighlight();
+            renderItems();
+        }
+    }
+    
+    // 绑定场景目标点击事件
+    function bindTargetEvents() {
+        const targets = document.querySelectorAll('.target');
+        targets.forEach(target => {
+            const targetKey = target.getAttribute('data-target');
+            // 移除原有监听防止重复
+            if (target._listener) target.removeEventListener('click', target._listener);
+            const handler = (e) => {
+                e.stopPropagation();
+                onTargetClick(targetKey);
+            };
+            target.addEventListener('click', handler);
+            target._listener = handler;
+        });
+    }
+    
+    // 模式切换
+    function setMode(mode) {
+        currentMode = mode;
+        modeBtns.forEach(btn => {
+            if (btn.getAttribute('data-mode') === mode) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        // 重置所有状态
+        selectedItemId = null;
+        itemVisibility = { apple: true, block: true, duck: true };
+        twoStepCompleted1 = false;
+        twoStepCompleted2 = false;
+        renderItems();
+        clearSelectedHighlight();
+        if (mode === 'single') {
+            // 确保单步指令面板可用
+            singleCmdPanel.style.display = 'flex';
+            const defaultCmd = currentSingleCmd || 'apple-chair';
+            currentSingleCmd = defaultCmd;
+        } else {
+            singleCmdPanel.style.display = 'flex';   // 保留快捷指令但不影响两步
+        }
+        updateInstructionUI();
+        feedbackDiv.innerHTML = `🔁 已切换到${mode === 'single' ? '单步指令模式' : '两步连续指令模式'}，请按照指令操作吧！`;
+        bindTargetEvents();  // 刷新事件
+    }
+    
+    // 切换单步指令预设
+    function setSingleCommand(cmdKey) {
+        if (currentMode !== 'single') {
+            feedbackDiv.innerHTML = '💡 当前是两步模式，如需单步练习请点击上方「单步指令」按钮。';
+            return;
+        }
+        currentSingleCmd = cmdKey;
+        // 重置物品可见性并清空状态
+        selectedItemId = null;
+        itemVisibility = { apple: true, block: true, duck: true };
+        renderItems();
+        clearSelectedHighlight();
+        updateInstructionUI();
+        feedbackDiv.innerHTML = `📢 切换到新指令：${singleCommands[cmdKey].instructionText}`;
+        speakInstruction(singleCommands[cmdKey].instructionText);
+        bindTargetEvents();
+    }
+    
+    // 语音当前指令
+    function speakCurrentInstruction() {
+        if (currentMode === 'single') {
+            const text = singleCommands[currentSingleCmd]?.instructionText || '把苹果放到椅子上面';
+            speakInstruction(text);
+        } else {
+            let stepText = '';
+            if (!twoStepCompleted1) stepText = '先放苹果到椅子上面';
+            else if (twoStepCompleted1 && !twoStepCompleted2) stepText = '再把积木放进盒子里面';
+            else stepText = '你已经完成了所有步骤，非常棒！';
+            if (twoStepCompleted1 && twoStepCompleted2) speakInstruction('恭喜你完成了两步指令！');
+            else speakInstruction(`${twoStepMission.fullText}，${stepText}`);
+        }
+    }
+    
+    // 初始化所有
+    function init() {
+        renderItems();
+        bindTargetEvents();
+        // 模式按钮监听
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const mode = btn.getAttribute('data-mode');
+                setMode(mode);
+            });
+        });
+        // 单步快捷指令
+        document.querySelectorAll('.cmd-chip').forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                const cmd = chip.getAttribute('data-cmd');
+                if (cmd) setSingleCommand(cmd);
+            });
+        });
+        resetBtn.addEventListener('click', () => {
+            fullReset();
+            bindTargetEvents();
+        });
+        speakBtn.addEventListener('click', speakCurrentInstruction);
+        // 默认激活单步模式
+        setMode('single');
+        setSingleCommand('apple-chair');
+        bindTargetEvents();
+    }
+    
+    init();
+</script>
+</body>
+</html>
